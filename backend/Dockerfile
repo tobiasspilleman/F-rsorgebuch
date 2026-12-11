@@ -1,5 +1,5 @@
 # Build
-FROM eclipse-temurin:21-jdk AS build
+FROM eclipse-temurin:24-jdk AS build
 WORKDIR /src
 COPY .mvn .mvn
 COPY mvnw pom.xml ./
@@ -9,7 +9,7 @@ COPY src src
 RUN ./mvnw -q -B -DskipTests package && cp target/fuersorgebuch-backend-*.jar /app.jar
 
 # Laufzeit
-FROM eclipse-temurin:21-jre
+FROM eclipse-temurin:24-jre
 RUN useradd --system --uid 10001 fsb
 USER fsb
 COPY --from=build /app.jar /app/app.jar
