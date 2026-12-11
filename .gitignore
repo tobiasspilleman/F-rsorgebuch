@@ -12,3 +12,5 @@ infra/.env
 .vscode/
 *.iml
 .DS_Store
+frontend/playwright-report/
+frontend/test-results/

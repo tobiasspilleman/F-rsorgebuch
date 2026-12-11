@@ -1,6 +1,7 @@
 package de.fuersorgebuch.identity.internal;
 
 import de.fuersorgebuch.audit.AuditLog;
+import de.fuersorgebuch.shared.DbSession;
 import de.fuersorgebuch.shared.RateLimiter;
 import java.time.Clock;
 import java.time.Duration;
@@ -29,6 +30,7 @@ import org.springframework.security.web.context.HttpSessionSecurityContextReposi
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.webauthn.management.JdbcPublicKeyCredentialUserEntityRepository;
 import org.springframework.security.web.webauthn.management.JdbcUserCredentialRepository;
 import org.springframework.security.web.webauthn.management.PublicKeyCredentialUserEntityRepository;
@@ -45,8 +47,10 @@ class SecurityConfig {
 
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http, WebAuthnProperties webauthn,
-            SecurityContextRepository contextRepository) throws Exception {
+            SecurityContextRepository contextRepository, AuditLog audit, DbSession dbSession,
+            TransactionTemplate tx) throws Exception {
         http
+                .addFilterBefore(new PasskeyLoginAuditFilter(audit, dbSession, tx), UsernamePasswordAuthenticationFilter.class)
                 .authorizeHttpRequests(a -> a
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/register", "/api/v1/auth/login").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/auth/csrf").permitAll()
