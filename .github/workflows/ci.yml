@@ -32,7 +32,7 @@ jobs:
       - name: Tests, Modulgrenzen, Integration
         working-directory: backend
         run: ./mvnw -B verify
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: backend-jar
           path: backend/target/fuersorgebuch-backend-*.jar
