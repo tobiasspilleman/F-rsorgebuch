@@ -21,7 +21,7 @@
     <spring-modulith.version>1.4.14</spring-modulith.version>
     <!-- Version, gegen die Spring Security 6.5 gebaut und getestet ist -->
     <webauthn4j.version>0.29.7.RELEASE</webauthn4j.version>
-    <springdoc.version>2.8.17</springdoc.version>
+    <springdoc.version>3.2.1</springdoc.version>
   </properties>
 
   <dependencyManagement>
