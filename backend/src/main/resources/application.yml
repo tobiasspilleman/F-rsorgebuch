@@ -1,0 +1,59 @@
+spring:
+  application:
+    name: fuersorgebuch
+  datasource:
+    # Anwendungsrolle: unterliegt Row-Level Security, darf audit_event nur lesen und einfügen
+    url: ${FSB_DB_URL:jdbc:postgresql://localhost:5432/fuersorgebuch}
+    username: ${FSB_DB_APP_USER:fsb_app}
+    password: ${FSB_DB_APP_PASSWORD:fsb_app}
+  flyway:
+    # Eigentümerrolle: führt Migrationen aus und besitzt die Tabellen
+    url: ${FSB_DB_URL:jdbc:postgresql://localhost:5432/fuersorgebuch}
+    user: ${FSB_DB_OWNER_USER:fsb_owner}
+    password: ${FSB_DB_OWNER_PASSWORD:fsb_owner}
+    placeholders:
+      appRole: ${FSB_DB_APP_USER:fsb_app}
+  jackson:
+    default-property-inclusion: non_null
+  threads:
+    virtual:
+      enabled: true
+
+server:
+  servlet:
+    session:
+      timeout: 30m
+      cookie:
+        http-only: true
+        same-site: lax
+        secure: ${FSB_COOKIE_SECURE:false}
+        name: FSB_SESSION
+  forward-headers-strategy: framework
+
+fsb:
+  rate-limit:
+    login-max-attempts: 10
+    login-window: 15m
+  crypto:
+    master-key: ${FSB_MASTER_KEY:}
+  webauthn:
+    rp-id: ${FSB_WEBAUTHN_RP_ID:localhost}
+    allowed-origins: ${FSB_WEBAUTHN_ORIGINS:http://localhost:5173,http://localhost:8080}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+
+logging:
+  level:
+    root: INFO
