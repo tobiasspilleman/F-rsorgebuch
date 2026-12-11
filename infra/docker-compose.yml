@@ -1,0 +1,56 @@
+# Lokale Umgebung und einfacher Betrieb auf einem Hetzner-Server.
+# Start: cp .env.example .env, Werte setzen, dann: docker compose up --build
+name: fuersorgebuch
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD fehlt}
+      FSB_DB_OWNER_PASSWORD: ${FSB_DB_OWNER_PASSWORD:?FSB_DB_OWNER_PASSWORD fehlt}
+      FSB_DB_APP_PASSWORD: ${FSB_DB_APP_PASSWORD:?FSB_DB_APP_PASSWORD fehlt}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./postgres/init-roles.sh:/docker-entrypoint-initdb.d/10-init-roles.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d fuersorgebuch"]
+      interval: 5s
+      retries: 20
+
+  backend:
+    build: ../backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      FSB_DB_URL: jdbc:postgresql://postgres:5432/fuersorgebuch
+      FSB_DB_OWNER_PASSWORD: ${FSB_DB_OWNER_PASSWORD}
+      FSB_DB_APP_PASSWORD: ${FSB_DB_APP_PASSWORD}
+      FSB_MASTER_KEY: ${FSB_MASTER_KEY:?FSB_MASTER_KEY fehlt}
+      FSB_WEBAUTHN_RP_ID: ${FSB_DOMAIN:-localhost}
+      FSB_WEBAUTHN_ORIGINS: https://${FSB_DOMAIN:-localhost}
+      FSB_COOKIE_SECURE: "true"
+      SPRINGDOC_API_DOCS_ENABLED: ${FSB_API_DOCS:-false}
+
+  web:
+    build: ../frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      FSB_DOMAIN: ${FSB_DOMAIN:-localhost}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:

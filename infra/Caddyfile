@@ -1,0 +1,29 @@
+# TLS automatisch über Let's Encrypt, sobald FSB_DOMAIN auf eine echte Domain zeigt.
+# Lokal: FSB_DOMAIN=localhost (selbst signiertes Zertifikat von Caddy).
+{$FSB_DOMAIN:localhost} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "no-referrer"
+		Permissions-Policy "camera=(self), geolocation=(), microphone=()"
+		Content-Security-Policy "default-src 'self'; img-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'"
+		-Server
+	}
+
+	@backend path /api/* /webauthn/* /login/webauthn /actuator/health
+	handle @backend {
+		reverse_proxy backend:8080
+	}
+
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+
+	# Service Worker und Manifest nie lange cachen, damit Updates ankommen
+	@nocache path /sw.js /registerSW.js /manifest.webmanifest /index.html
+	header @nocache Cache-Control "no-cache"
+}
